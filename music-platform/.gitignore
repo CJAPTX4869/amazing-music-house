@@ -1,0 +1,17 @@
+node_modules/
+target/
+.gradle/
+build/
+music-server/storage/
+music-server/.env.local
+.env.local
+*.log
+.idea/
+*.iml
+music-web/dist/
+desktop/edge-profile/
+
+# 部署产物与真实环境变量
+app.env
+.env.local
+deploy/ecs/*.tar.gz

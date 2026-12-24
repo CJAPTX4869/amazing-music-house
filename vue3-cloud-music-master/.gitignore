@@ -1,0 +1,7 @@
+node_modules/
+dist/
+release/
+desktop/edge-profile/
+desktop/*.log
+.idea/
+*.iml

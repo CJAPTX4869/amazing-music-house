@@ -1,0 +1,20 @@
+[Unit]
+Description=amazing-music-house backend (music-server, Boot 3.5.16)
+After=network-online.target mysqld.service redis.service
+Wants=network-online.target
+
+[Service]
+WorkingDirectory=/opt/music-house/backend
+EnvironmentFile=/opt/music-house/backend/app.env
+# Boot 3 必须 JDK 17+。dnf 只建了带版本号的真实目录 + jre-17-openjdk 软链，
+# 没有 java-17-openjdk 这个不带版本号的目录；用 jre-17-openjdk 这条链，
+# 小版本升级后链会自动跟到新目录，写死版本号反而会在 dnf update 后失效。
+# 不用 /usr/bin/java：那是 alternatives 总入口，以后装别的 JDK 会被悄悄切走。
+ExecStart=/usr/lib/jvm/jre-17-openjdk/bin/java -Xms256m -Xmx512m -XX:MaxMetaspaceSize=256m -XX:+UseSerialGC -Dfile.encoding=UTF-8 -jar /opt/music-house/backend/music-server-1.0.1.jar
+SuccessExitStatus=143
+Restart=always
+RestartSec=5
+User=root
+
+[Install]
+WantedBy=multi-user.target

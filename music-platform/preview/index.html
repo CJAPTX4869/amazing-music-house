@@ -1,0 +1,723 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>音乐文件管理系统 · 接口测试台</title>
+<style>
+  :root {
+    --primary: #6366f1;
+    --primary-dark: #4f46e5;
+    --success: #10b981;
+    --danger: #ef4444;
+    --warning: #f59e0b;
+    --gray-50: #f9fafb;
+    --gray-100: #f3f4f6;
+    --gray-200: #e5e7eb;
+    --gray-400: #9ca3af;
+    --gray-600: #4b5563;
+    --gray-800: #1f2937;
+    --radius: 10px;
+    --shadow: 0 1px 3px rgba(0,0,0,.08), 0 1px 2px rgba(0,0,0,.04);
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Microsoft YaHei", sans-serif;
+    background: var(--gray-50);
+    color: var(--gray-800);
+    padding-bottom: 88px;
+    font-size: 14px;
+  }
+
+  /* ---------- 顶栏 ---------- */
+  header {
+    background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    color: #fff;
+    padding: 14px 24px;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    flex-wrap: wrap;
+    box-shadow: 0 2px 12px rgba(99,102,241,.25);
+    position: sticky; top: 0; z-index: 50;
+  }
+  header h1 { font-size: 17px; font-weight: 600; }
+  header h1 small { font-weight: 400; opacity: .8; font-size: 12px; margin-left: 6px; }
+  .spacer { flex: 1; }
+  .user-box { display: flex; align-items: center; gap: 10px; font-size: 13px; }
+  .badge {
+    display: inline-block; padding: 2px 8px; border-radius: 999px;
+    font-size: 11px; font-weight: 600; background: rgba(255,255,255,.22);
+  }
+  .badge.admin { background: #fbbf24; color: #78350f; }
+  .badge.user { background: rgba(255,255,255,.25); }
+  .badge.on { background: #34d399; color: #064e3b; }
+  .badge.off { background: #f87171; color: #7f1d1d; }
+
+  /* ---------- 通用控件 ---------- */
+  button {
+    font-family: inherit; font-size: 13px; cursor: pointer;
+    border: 1px solid var(--gray-200); background: #fff; color: var(--gray-800);
+    padding: 6px 14px; border-radius: 8px; transition: all .15s;
+  }
+  button:hover:not(:disabled) { border-color: var(--primary); color: var(--primary); }
+  button:disabled { opacity: .5; cursor: not-allowed; }
+  button.primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+  button.primary:hover:not(:disabled) { background: var(--primary-dark); color: #fff; }
+  button.ghost { background: rgba(255,255,255,.15); border-color: rgba(255,255,255,.4); color: #fff; }
+  button.ghost:hover { background: rgba(255,255,255,.28); color: #fff; }
+  button.sm { padding: 3px 9px; font-size: 12px; border-radius: 6px; }
+  button.danger { color: var(--danger); border-color: #fecaca; }
+  button.danger:hover { background: #fef2f2; border-color: var(--danger); }
+  input, select {
+    font-family: inherit; font-size: 13px; padding: 6px 10px;
+    border: 1px solid var(--gray-200); border-radius: 8px; background: #fff; outline: none;
+  }
+  input:focus, select:focus { border-color: var(--primary); box-shadow: 0 0 0 3px rgba(99,102,241,.12); }
+
+  /* ---------- 布局 ---------- */
+  main { max-width: 1180px; margin: 20px auto; padding: 0 20px; display: flex; flex-direction: column; gap: 18px; }
+  .card { background: #fff; border-radius: var(--radius); box-shadow: var(--shadow); overflow: hidden; }
+  .card-head {
+    padding: 13px 18px; border-bottom: 1px solid var(--gray-100);
+    display: flex; align-items: center; gap: 10px; flex-wrap: wrap;
+  }
+  .card-head h2 { font-size: 14px; font-weight: 600; }
+  .card-body { padding: 16px 18px; }
+
+  /* ---------- 表格 ---------- */
+  table { width: 100%; border-collapse: collapse; font-size: 13px; }
+  th, td { padding: 10px 12px; text-align: left; border-bottom: 1px solid var(--gray-100); }
+  th { background: var(--gray-50); font-weight: 600; color: var(--gray-600); font-size: 12px; white-space: nowrap; }
+  tbody tr:hover { background: #fafaff; }
+  .muted { color: var(--gray-400); }
+  .empty { text-align: center; padding: 40px; color: var(--gray-400); }
+
+  /* ---------- 上传区 ---------- */
+  .dropzone {
+    border: 2px dashed var(--gray-200); border-radius: var(--radius);
+    padding: 26px; text-align: center; color: var(--gray-400);
+    transition: all .2s; cursor: pointer; background: var(--gray-50);
+  }
+  .dropzone:hover, .dropzone.over { border-color: var(--primary); background: #eef2ff; color: var(--primary); }
+  .dropzone strong { color: var(--gray-600); }
+  .progress-wrap { margin-top: 12px; display: none; }
+  .progress-bar { height: 8px; background: var(--gray-100); border-radius: 99px; overflow: hidden; }
+  .progress-bar > i { display: block; height: 100%; width: 0; background: linear-gradient(90deg, #6366f1, #8b5cf6); transition: width .2s; }
+  .progress-text { font-size: 12px; color: var(--gray-600); margin-top: 6px; }
+
+  /* ---------- 提示 ---------- */
+  #toast {
+    position: fixed; top: 74px; right: 22px; z-index: 999;
+    display: flex; flex-direction: column; gap: 8px; pointer-events: none;
+  }
+  .toast-item {
+    padding: 10px 16px; border-radius: 8px; background: #fff;
+    box-shadow: 0 4px 16px rgba(0,0,0,.14); font-size: 13px;
+    border-left: 4px solid var(--primary); animation: slideIn .2s ease;
+    max-width: 380px; word-break: break-all;
+  }
+  .toast-item.ok { border-left-color: var(--success); }
+  .toast-item.err { border-left-color: var(--danger); }
+  @keyframes slideIn { from { opacity: 0; transform: translateX(20px); } to { opacity: 1; transform: none; } }
+
+  /* ---------- 播放器 ---------- */
+  footer {
+    position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+    background: #fff; border-top: 1px solid var(--gray-200);
+    padding: 10px 24px; display: flex; align-items: center; gap: 16px;
+    box-shadow: 0 -2px 12px rgba(0,0,0,.05);
+  }
+  footer audio { flex: 1; height: 38px; }
+  #nowPlaying { font-size: 13px; color: var(--gray-600); min-width: 180px; }
+
+  /* ---------- 弹窗 ---------- */
+  .mask {
+    position: fixed; inset: 0; background: rgba(17,24,39,.45);
+    display: flex; align-items: center; justify-content: center; z-index: 200;
+  }
+  .mask[hidden] { display: none; }
+  .modal { background: #fff; border-radius: 14px; width: 380px; max-width: 92vw; overflow: hidden; box-shadow: 0 20px 50px rgba(0,0,0,.25); }
+  .modal h3 { padding: 18px 20px 0; font-size: 16px; }
+  .modal .modal-body { padding: 16px 20px; display: flex; flex-direction: column; gap: 12px; }
+  .modal label { font-size: 12px; color: var(--gray-600); display: block; margin-bottom: 4px; }
+  .modal input { width: 100%; }
+  .modal-actions { padding: 0 20px 18px; display: flex; gap: 10px; justify-content: flex-end; }
+  .tabbar { display: flex; gap: 6px; }
+  .tabbar button.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+  .kv { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; }
+  .kv .item { background: var(--gray-50); border-radius: 8px; padding: 12px 14px; }
+  .kv .item .k { font-size: 12px; color: var(--gray-400); }
+  .kv .item .v { font-size: 19px; font-weight: 600; margin-top: 4px; }
+  .tag { display:inline-block; padding:1px 7px; border-radius:5px; font-size:11px; font-weight:600; }
+  .tag.on { background:#d1fae5; color:#065f46; }
+  .tag.off { background:#fee2e2; color:#991b1b; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🎵 音乐文件管理系统 <small>接口测试台</small></h1>
+  <div class="spacer"></div>
+  <div class="user-box" id="userBox">
+    <span id="userLabel" class="muted">未登录（游客）</span>
+    <button class="ghost sm" id="btnLogin">登录</button>
+    <button class="ghost sm" id="btnRegister" hidden>注册</button>
+    <button class="ghost sm" id="btnLogout" hidden>退出</button>
+  </div>
+</header>
+
+<div id="toast"></div>
+
+<main>
+  <!-- 歌曲库 -->
+  <section class="card">
+    <div class="card-head">
+      <h2>🎧 歌曲库</h2>
+      <div class="spacer"></div>
+      <input id="keyword" placeholder="搜索歌名 / 歌手 / 专辑" style="width:220px">
+      <select id="sort">
+        <option value="create_time,desc">最新上传</option>
+        <option value="download_count,desc">下载最多</option>
+        <option value="play_count,desc">播放最多</option>
+        <option value="title,asc">歌名 A→Z</option>
+      </select>
+      <button id="btnSearch" class="primary">搜索</button>
+      <button id="btnReset">重置</button>
+    </div>
+    <div class="card-body" style="padding:0">
+      <table>
+        <thead>
+          <tr>
+            <th style="width:52px">ID</th>
+            <th>歌名</th>
+            <th style="width:110px">歌手</th>
+            <th style="width:100px">专辑</th>
+            <th style="width:64px">时长</th>
+            <th style="width:82px">大小</th>
+            <th style="width:70px">下载</th>
+            <th style="width:70px">播放</th>
+            <th style="width:90px">状态</th>
+            <th style="width:190px">操作</th>
+          </tr>
+        </thead>
+        <tbody id="songBody">
+          <tr><td colspan="10" class="empty">加载中…</td></tr>
+        </tbody>
+      </table>
+    </div>
+    <div class="card-head" style="border-top:1px solid var(--gray-100); border-bottom:none;">
+      <span class="muted" id="pageInfo">—</span>
+      <div class="spacer"></div>
+      <button id="btnPrev">上一页</button>
+      <button id="btnNext">下一页</button>
+    </div>
+  </section>
+
+  <!-- 上传（管理员） -->
+  <section class="card" id="uploadCard" hidden>
+    <div class="card-head"><h2>⬆️ 上传歌曲</h2><span class="muted">仅管理员 · 支持 mp3 / wav / flac / aac / m4a / ogg / wma，单个 ≤ 100MB</span></div>
+    <div class="card-body">
+      <div class="dropzone" id="dropzone">
+        <strong>点击选择</strong> 或 把音频文件拖到这里
+        <div style="margin-top:6px;font-size:12px">元数据可留空，后端会自动从 ID3 标签或文件名提取</div>
+      </div>
+      <input type="file" id="fileInput" accept=".mp3,.wav,.flac,.aac,.m4a,.ogg,.wma" multiple hidden>
+      <div class="progress-wrap" id="progressWrap">
+        <div class="progress-bar"><i id="progressBar"></i></div>
+        <div class="progress-text" id="progressText"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- 管理面板（管理员） -->
+  <section class="card" id="adminCard" hidden>
+    <div class="card-head">
+      <h2>🛠 管理后台</h2>
+      <div class="spacer"></div>
+      <div class="tabbar">
+        <button class="active" data-tab="users">用户管理</button>
+        <button data-tab="stats">数据统计</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div id="tabUsers">
+        <table>
+          <thead><tr><th style="width:60px">ID</th><th>用户名</th><th>昵称</th><th style="width:90px">角色</th><th style="width:90px">状态</th><th style="width:160px">注册时间</th><th style="width:130px">操作</th></tr></thead>
+          <tbody id="userBody"><tr><td colspan="7" class="empty">点击「用户管理」加载</td></tr></tbody>
+        </table>
+      </div>
+      <div id="tabStats" hidden></div>
+    </div>
+  </section>
+
+  <!-- 接口地址 -->
+  <section class="card">
+    <div class="card-head">
+      <h2>⚙️ 后端地址</h2>
+      <div class="spacer"></div>
+      <input id="apiBase" style="width:280px">
+      <button id="btnSaveApi">保存</button>
+      <button id="btnPing">测试连通</button>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <span id="nowPlaying">🎵 未播放</span>
+  <audio id="audio" controls preload="none"></audio>
+  <span class="muted" style="font-size:12px">播放使用 /stream 接口（支持 Range 拖拽）</span>
+</footer>
+
+<!-- 登录/注册弹窗 -->
+<div class="mask" id="authMask" hidden>
+  <div class="modal">
+    <h3 id="authTitle">登录</h3>
+    <div class="modal-body">
+      <div><label>用户名</label><input id="authUser" placeholder="4-20 位字母数字下划线" autocomplete="username"></div>
+      <div><label>密码</label><input id="authPass" type="password" placeholder="6-20 位" autocomplete="current-password"></div>
+      <div id="nickRow" hidden><label>昵称（可选）</label><input id="authNick" placeholder="默认同用户名"></div>
+      <div class="muted" style="font-size:12px">默认管理员：admin / admin123</div>
+    </div>
+    <div class="modal-actions">
+      <button id="authSwitch">切换到注册</button>
+      <button class="primary" id="authSubmit">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- 编辑歌曲弹窗 -->
+<div class="mask" id="editMask" hidden>
+  <div class="modal">
+    <h3>编辑歌曲信息</h3>
+    <div class="modal-body">
+      <div><label>歌名</label><input id="editTitle"></div>
+      <div><label>歌手</label><input id="editArtist"></div>
+      <div><label>专辑</label><input id="editAlbum"></div>
+      <div><label>流派</label><input id="editGenre"></div>
+    </div>
+    <div class="modal-actions">
+      <button id="editCancel">取消</button>
+      <button class="primary" id="editSave">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* =========================================================
+   状态与工具
+   ========================================================= */
+const store = {
+  get token() { return localStorage.getItem('music_token') || ''; },
+  set token(v) { v ? localStorage.setItem('music_token', v) : localStorage.removeItem('music_token'); },
+  get user() { try { return JSON.parse(localStorage.getItem('music_user') || 'null'); } catch { return null; } },
+  set user(v) { v ? localStorage.setItem('music_user', JSON.stringify(v)) : localStorage.removeItem('music_user'); },
+  get api() { return localStorage.getItem('api_base') || 'http://localhost:8080/api'; },
+  set api(v) { localStorage.setItem('api_base', v.replace(/\/+$/, '')); }
+};
+const isAdmin = () => (store.user?.role === 1);
+const $ = id => document.getElementById(id);
+
+function toast(msg, type = '') {
+  const el = document.createElement('div');
+  el.className = 'toast-item ' + type;
+  el.textContent = msg;
+  $('toast').appendChild(el);
+  setTimeout(() => el.remove(), 3200);
+}
+
+/* ---------- HTTP 封装 ---------- */
+async function request(path, { method = 'GET', body, raw = false } = {}) {
+  const headers = {};
+  if (store.token) headers['Authorization'] = 'Bearer ' + store.token;
+  if (body && !(body instanceof FormData)) headers['Content-Type'] = 'application/json';
+  let res;
+  try {
+    res = await fetch(store.api + path, {
+      method, headers,
+      body: body instanceof FormData ? body : (body ? JSON.stringify(body) : undefined)
+    });
+  } catch (e) {
+    throw new Error('无法连接后端（' + store.api + '），请确认服务已启动');
+  }
+  if (raw) return res;
+  const data = await res.json();
+  if (data.code === 401) {
+    store.token = ''; store.user = null; renderUser();
+    toast('登录已过期，请重新登录', 'err');
+  }
+  return data;
+}
+
+/* =========================================================
+   用户区渲染
+   ========================================================= */
+function renderUser() {
+  const u = store.user;
+  const admin = isAdmin();
+  if (u) {
+    $('userLabel').innerHTML = `${u.nickname || u.username}
+      <span class="badge ${admin ? 'admin' : 'user'}">${admin ? '管理员' : '普通用户'}</span>`;
+    $('btnLogin').hidden = true;
+    $('btnRegister').hidden = true;
+    $('btnLogout').hidden = false;
+  } else {
+    $('userLabel').textContent = '未登录（游客）';
+    $('btnLogin').hidden = false;
+    $('btnRegister').hidden = false;
+    $('btnLogout').hidden = true;
+  }
+  $('uploadCard').hidden = !admin;
+  $('adminCard').hidden = !admin;
+}
+
+/* =========================================================
+   歌曲列表
+   ========================================================= */
+const pageState = { page: 1, size: 10, total: 0, keyword: '', sort: 'create_time,desc' };
+
+async function loadSongs() {
+  const q = new URLSearchParams({
+    page: pageState.page, size: pageState.size, sort: pageState.sort
+  });
+  if (pageState.keyword) q.set('keyword', pageState.keyword);
+
+  const body = $('songBody');
+  body.innerHTML = '<tr><td colspan="10" class="empty">加载中…</td></tr>';
+
+  const res = await request('/songs?' + q.toString());
+  if (res.code !== 200) {
+    body.innerHTML = `<tr><td colspan="10" class="empty">加载失败：${res.message}</td></tr>`;
+    return;
+  }
+  const { records, total } = res.data;
+  pageState.total = total;
+
+  if (!records.length) {
+    body.innerHTML = '<tr><td colspan="10" class="empty">暂无歌曲' + (isAdmin() ? '，请在上方上传' : '') + '</td></tr>';
+  } else {
+    body.innerHTML = records.map(s => `
+      <tr>
+        <td class="muted">${s.id}</td>
+        <td><strong>${esc(s.title)}</strong></td>
+        <td>${esc(s.artist) || '<span class="muted">-</span>'}</td>
+        <td>${esc(s.album) || '<span class="muted">-</span>'}</td>
+        <td>${s.durationText}</td>
+        <td>${s.fileSizeText}</td>
+        <td>${s.downloadCount}</td>
+        <td>${s.playCount}</td>
+        <td><span class="tag ${s.status === 1 ? 'on' : 'off'}">${s.status === 1 ? '上架' : '下架'}</span></td>
+        <td>
+          <button class="sm" onclick="play(${s.id})">▶ 播放</button>
+          <button class="sm" onclick="download(${s.id}, '${esc(s.originalName || s.title)}')">⬇ 下载</button>
+          ${isAdmin() ? `
+            <button class="sm" onclick='openEdit(${JSON.stringify(s).replace(/'/g, "&#39;")})'>编辑</button>
+            <button class="sm danger" onclick="delSong(${s.id})">删除</button>
+          ` : ''}
+        </td>
+      </tr>`).join('');
+  }
+
+  const maxPage = Math.max(1, Math.ceil(total / pageState.size));
+  $('pageInfo').textContent = `共 ${total} 首 · 第 ${pageState.page}/${maxPage} 页`;
+  $('btnPrev').disabled = pageState.page <= 1;
+  $('btnNext').disabled = pageState.page >= maxPage;
+}
+
+function esc(s) {
+  return String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+}
+
+/* =========================================================
+   播放 / 下载
+   ========================================================= */
+function play(id) {
+  const audio = $('audio');
+  audio.src = store.api + '/songs/' + id + '/stream';
+  audio.play().catch(() => toast('浏览器阻止了自动播放，请手动点播放按钮', 'err'));
+  $('nowPlaying').textContent = '🎵 正在播放：歌曲 #' + id;
+  setTimeout(loadSongs, 1200); // 稍后刷新以便看到播放数变化
+}
+
+async function download(id, filename) {
+  toast('开始下载…');
+  try {
+    const res = await request(`/songs/${id}/download`, { raw: true });
+    if (!res.ok) {
+      const err = await res.json().catch(() => ({ message: 'HTTP ' + res.status }));
+      toast('下载失败：' + err.message, 'err');
+      return;
+    }
+    const blob = await res.blob();
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename || ('song-' + id);
+    a.click();
+    URL.revokeObjectURL(url);
+    toast('下载完成', 'ok');
+    setTimeout(loadSongs, 800);
+  } catch (e) {
+    toast(e.message, 'err');
+  }
+}
+
+/* =========================================================
+   上传（XHR 带进度）
+   ========================================================= */
+function uploadOne(file) {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.open('POST', store.api + '/songs/upload');
+    xhr.setRequestHeader('Authorization', 'Bearer ' + store.token);
+    xhr.upload.onprogress = e => {
+      if (e.lengthComputable) setProgress(e.loaded / e.total * 100, file.name);
+    };
+    xhr.onload = () => {
+      let data;
+      try { data = JSON.parse(xhr.responseText); } catch { return reject(new Error('响应解析失败')); }
+      data.code === 200 ? resolve(data.data) : reject(new Error(data.message));
+    };
+    xhr.onerror = () => reject(new Error('网络错误'));
+    const fd = new FormData();
+    fd.append('file', file);
+    xhr.send(fd);
+  });
+}
+
+function setProgress(percent, name) {
+  $('progressWrap').style.display = 'block';
+  $('progressBar').style.width = percent + '%';
+  $('progressText').textContent = `${name} — ${percent.toFixed(0)}%`;
+}
+
+async function handleFiles(files) {
+  if (!files.length) return;
+  const list = Array.from(files);
+  let okCount = 0;
+  for (let i = 0; i < list.length; i++) {
+    const f = list[i];
+    // 前端预校验
+    const ext = (f.name.split('.').pop() || '').toLowerCase();
+    if (!['mp3','wav','flac','aac','m4a','ogg','wma'].includes(ext)) {
+      toast(`「${f.name}」格式不支持，已跳过`, 'err');
+      continue;
+    }
+    if (f.size > 100 * 1024 * 1024) {
+      toast(`「${f.name}」超过 100MB，已跳过`, 'err');
+      continue;
+    }
+    try {
+      const song = await uploadOne(f);
+      okCount++;
+      toast(`上传成功：${song.title}${song.duration ? ' (' + song.durationText + ')' : ''}`, 'ok');
+    } catch (e) {
+      toast(`「${f.name}」上传失败：${e.message}`, 'err');
+    }
+  }
+  setTimeout(() => { $('progressWrap').style.display = 'none'; $('progressBar').style.width = '0'; }, 1200);
+  if (okCount) { pageState.page = 1; loadSongs(); }
+}
+
+/* =========================================================
+   编辑 / 删除 / 上下架
+   ========================================================= */
+let editingId = null;
+function openEdit(song) {
+  editingId = song.id;
+  $('editTitle').value = song.title || '';
+  $('editArtist').value = song.artist || '';
+  $('editAlbum').value = song.album || '';
+  $('editGenre').value = song.genre || '';
+  $('editMask').hidden = false;
+}
+
+async function saveEdit() {
+  const body = {
+    title: $('editTitle').value.trim(),
+    artist: $('editArtist').value.trim(),
+    album: $('editAlbum').value.trim(),
+    genre: $('editGenre').value.trim()
+  };
+  const res = await request('/songs/' + editingId, { method: 'PUT', body });
+  if (res.code === 200) {
+    toast('已保存', 'ok');
+    $('editMask').hidden = true;
+    loadSongs();
+  } else {
+    toast(res.message, 'err');
+  }
+}
+
+async function delSong(id) {
+  if (!confirm('确定删除歌曲 #' + id + ' 吗？（数据库记录 + 磁盘文件都会被清理）')) return;
+  const res = await request('/songs/' + id, { method: 'DELETE' });
+  res.code === 200 ? (toast('已删除', 'ok'), loadSongs()) : toast(res.message, 'err');
+}
+
+/* =========================================================
+   管理后台：用户 / 统计
+   ========================================================= */
+async function loadUsers() {
+  const body = $('userBody');
+  body.innerHTML = '<tr><td colspan="7" class="empty">加载中…</td></tr>';
+  const res = await request('/admin/users?page=1&size=50');
+  if (res.code !== 200) { body.innerHTML = `<tr><td colspan="7" class="empty">${res.message}</td></tr>`; return; }
+  body.innerHTML = res.data.records.map(u => `
+    <tr>
+      <td class="muted">${u.id}</td>
+      <td><strong>${esc(u.username)}</strong></td>
+      <td>${esc(u.nickname) || '-'}</td>
+      <td>${u.role === 1 ? '<span class="tag on">管理员</span>' : '<span class="badge user">普通</span>'}</td>
+      <td>${u.status === 1 ? '<span class="tag on">启用</span>' : '<span class="tag off">禁用</span>'}</td>
+      <td class="muted">${u.createTime || '-'}</td>
+      <td>
+        <button class="sm" onclick="toggleUser(${u.id}, ${u.status === 1 ? 0 : 1})">
+          ${u.status === 1 ? '禁用' : '启用'}
+        </button>
+      </td>
+    </tr>`).join('');
+}
+
+async function toggleUser(id, status) {
+  const res = await request(`/admin/users/${id}/status`, { method: 'PUT', body: { status } });
+  res.code === 200 ? (toast('操作成功', 'ok'), loadUsers()) : toast(res.message, 'err');
+}
+
+async function loadStats() {
+  const box = $('tabStats');
+  box.innerHTML = '<div class="empty">加载中…</div>';
+  const res = await request('/admin/statistics');
+  if (res.code !== 200) { box.innerHTML = `<div class="empty">${res.message}</div>`; return; }
+  const d = res.data;
+  box.innerHTML = `
+    <div class="kv">
+      <div class="item"><div class="k">歌曲总数</div><div class="v">${d.songCount}</div></div>
+      <div class="item"><div class="k">上架歌曲</div><div class="v">${d.onlineSongCount}</div></div>
+      <div class="item"><div class="k">用户总数</div><div class="v">${d.userCount}</div></div>
+      <div class="item"><div class="k">累计下载</div><div class="v">${d.totalDownload}</div></div>
+      <div class="item"><div class="k">累计播放</div><div class="v">${d.totalPlay}</div></div>
+      <div class="item" style="grid-column: span 2"><div class="k">磁盘占用</div><div class="v" style="font-size:15px">${d.diskUsedText}</div></div>
+    </div>`;
+}
+
+/* =========================================================
+   鉴权弹窗
+   ========================================================= */
+let authMode = 'login';
+function openAuth(mode) {
+  authMode = mode;
+  $('authTitle').textContent = mode === 'login' ? '登录' : '注册';
+  $('authSubmit').textContent = mode === 'login' ? '登录' : '注册';
+  $('authSwitch').textContent = mode === 'login' ? '切换到注册' : '切换到登录';
+  $('nickRow').hidden = mode === 'login';
+  $('authMask').hidden = false;
+  $('authUser').focus();
+}
+
+async function submitAuth() {
+  const username = $('authUser').value.trim();
+  const password = $('authPass').value;
+  if (!username || !password) return toast('请输入用户名和密码', 'err');
+
+  const path = authMode === 'login' ? '/auth/login' : '/auth/register';
+  const body = { username, password };
+  if (authMode === 'register') {
+    const nick = $('authNick').value.trim();
+    if (nick) body.nickname = nick;
+  }
+
+  const res = await request(path, { method: 'POST', body });
+  if (res.code !== 200) return toast(res.message, 'err');
+
+  if (authMode === 'register') {
+    toast('注册成功，请登录', 'ok');
+    openAuth('login');
+    return;
+  }
+  store.token = res.data.token;
+  store.user = res.data.user;
+  renderUser();
+  $('authMask').hidden = true;
+  toast(`欢迎，${res.data.user.nickname || res.data.user.username}`, 'ok');
+  loadSongs();
+  if (isAdmin()) loadUsers();
+}
+
+async function restoreSession() {
+  if (!store.token) return;
+  const res = await request('/auth/profile');
+  if (res.code === 200) store.user = res.data;
+  else { store.token = ''; store.user = null; }
+  renderUser();
+}
+
+/* =========================================================
+   事件绑定
+   ========================================================= */
+function bind() {
+  $('btnLogin').onclick = () => openAuth('login');
+  $('btnRegister').onclick = () => openAuth('register');
+  $('authSwitch').onclick = () => openAuth(authMode === 'login' ? 'register' : 'login');
+  $('authSubmit').onclick = submitAuth;
+  $('authMask').onclick = e => { if (e.target === $('authMask')) $('authMask').hidden = true; };
+  $('authPass').onkeydown = e => { if (e.key === 'Enter') submitAuth(); };
+
+  $('btnLogout').onclick = () => {
+    store.token = ''; store.user = null;
+    $('audio').pause(); $('nowPlaying').textContent = '🎵 未播放';
+    renderUser(); loadSongs(); toast('已退出登录');
+  };
+
+  $('btnSearch').onclick = () => { pageState.keyword = $('keyword').value.trim(); pageState.page = 1; loadSongs(); };
+  $('keyword').onkeydown = e => { if (e.key === 'Enter') $('btnSearch').click(); };
+  $('btnReset').onclick = () => { $('keyword').value = ''; pageState.keyword = ''; pageState.page = 1; loadSongs(); };
+  $('sort').onchange = () => { pageState.sort = $('sort').value; pageState.page = 1; loadSongs(); };
+  $('btnPrev').onclick = () => { if (pageState.page > 1) { pageState.page--; loadSongs(); } };
+  $('btnNext').onclick = () => { pageState.page++; loadSongs(); };
+
+  const dz = $('dropzone');
+  dz.onclick = () => $('fileInput').click();
+  $('fileInput').onchange = e => { handleFiles(e.target.files); e.target.value = ''; };
+  dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('over'); });
+  dz.addEventListener('dragleave', () => dz.classList.remove('over'));
+  dz.addEventListener('drop', e => {
+    e.preventDefault(); dz.classList.remove('over');
+    if (!isAdmin()) return toast('请先用管理员账号登录', 'err');
+    handleFiles(e.dataTransfer.files);
+  });
+
+  document.querySelectorAll('.tabbar button').forEach(btn => {
+    btn.onclick = () => {
+      document.querySelectorAll('.tabbar button').forEach(b => b.classList.remove('active'));
+      btn.classList.add('active');
+      const tab = btn.dataset.tab;
+      $('tabUsers').hidden = tab !== 'users';
+      $('tabStats').hidden = tab !== 'stats';
+      tab === 'users' ? loadUsers() : loadStats();
+    };
+  });
+
+  $('editCancel').onclick = () => $('editMask').hidden = true;
+  $('editSave').onclick = saveEdit;
+
+  $('apiBase').value = store.api;
+  $('btnSaveApi').onclick = () => { store.api = $('apiBase').value.trim(); $('apiBase').value = store.api; toast('已保存后端地址：' + store.api, 'ok'); };
+  $('btnPing').onclick = async () => {
+    const res = await request('/songs?page=1&size=1');
+    res.code === 200 ? toast('连接正常 ✅ 共 ' + res.data.total + ' 首歌曲', 'ok') : toast(res.message, 'err');
+  };
+}
+
+/* =========================================================
+   启动
+   ========================================================= */
+(async function init() {
+  bind();
+  await restoreSession();
+  await loadSongs();
+  if (isAdmin()) loadUsers();
+})();
+</script>
+</body>
+</html>

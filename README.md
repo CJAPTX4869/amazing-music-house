@@ -1,152 +1,66 @@
-# 🎵 MusicHouse）V2 
+# 🎵 Amazing Music House · V3
 
-一套完整的**本地音乐平台**：自建音乐库 + 歌曲标签分类 + 每日播放统计可视化 + 评论/歌单/收藏 + 运维监控。
-后端 Spring Boot 2.7 + MyBatis-Plus + Redis，管理端 Vue3 + Element Plus，播放端 Vue3 + Naive UI（网易云风格界面）。
+基于 Vue3 + TypeScript + Spring Boot 的自托管音乐平台（V3）。
 
-> 适合：个人/宿舍局域网自建音乐站、毕业设计、Spring Boot + Vue3 全栈学习参考。
+> V3.3.5 工作线快照 · 2026-12-24
 
----
+## 仓库内容
 
-## ✨ 功能特性
+- `music-platform/`：Spring Boot 后端、Vue3 + Element Plus 管理端、FastAPI 推荐服务端（Recommend AI）
+- `vue3-cloud-music-master/`：Vue3 + TypeScript + Vite 听歌端（网页 / 桌面 Electron）
+- `docs/screenshots/v3/`：本机测试实拍截图
 
-**播放端（网易云风格 Web 客户端）**
+## V3 主要特性
 
-- 发现页：推荐歌单 + 推荐音乐（播放量最高 / 评论最多两类来源）
-- 黑胶唱片歌词页：逐行歌词高亮、滚动定位、评论入口
-- 搜索试听、歌单（创建/收藏/编辑）、我喜欢、最新音乐
-- 评论 + 楼中楼回复 + 评论点赞
-- 登录后才能浏览歌单/收藏（游客可搜索试听）
-- 抓娃娃小游戏式人机验证（管理端登录强制）
+- **听歌端**：搜索、发现、歌单、评论、逐字歌词/增强 LRC、响应式窗口适配；V8 玻璃反射唱盘 + 专辑色高光与 halo
+- **推荐系统**：五类受控标签召回、向量召回、AI 决策层、每日推荐、风格推荐、AI 伴听/角色人设
+- **管理端**：歌曲/歌手/专辑、标签、推荐、运营状态总览、评论与用户管理
+- **后端**：Spring Boot 3.x（Boot 3 升级线）+ Flyway 数据库迁移 + 本地文件存储 / OBS 兼容
+- **曲库增强**：酷狗曲库导入与去重、封面对齐、逐字 LRC、标签台账落库（`song_tag` 受控标签 + `song_ledger_profile` 原始台账）、BGE-M3 向量、向量自动补算与删歌派生数据清理
+- **隐私**：性别/生日/地区/简介可见性开关，公开主页按可见性过滤；管理员资料编辑限制
 
-**服务端（管理后台 5174）**
-- 歌曲管理：上传（MD5 秒传）、编辑（封面压缩裁剪 / 歌词 LRC 转换）、上下架、批量删除
-- 歌曲标签体系：类型（首标签）+ 最多 3 个标签，按标签精确筛选
-- 歌曲状态总览：上下架/歌词/封面统计、类型与标签分布、三类待办明细（无歌词 / 无专辑图 / 下架，点击直达编辑）
-- **每日播放统计**：每一首有播放的歌一条曲线、下拉框选歌显隐、区间播放排行 TOP50、全量分页表格
-- **单曲数据页**：30 天播放量 + 评论数双曲线
-- **最火歌曲 TOP50**：播放榜 + 评论榜（同量看评论 → 看播放 → 先创建优先）
-- 运维中心：服务器监控（CPU/内存/JVM/磁盘，OSHI）、在线客户端实时列表（网页/桌面/移动分组）、运维状态快照
-- 用户管理：禁用/删除（级联清理）、头像压缩上传
-- 安全：JWT 登录、登录失败限流（Redis）、抓娃娃验证码票据（一次性消费）、忘记密码（恢复码自助重置）
+## 截图
 
----
+### V8 唱盘 + 专辑色高光
 
-## 🚀 V2 版本新增内容
+![V8 唱盘](docs/screenshots/v3/01-v8-disc-gloss.png)
 
-| 模块 | 新增 |
-|---|---|
-| 每日播放统计 | 全新页面：每首有播放的歌一条曲线（可下拉框选歌显隐）、按天全量横轴、区间播放排行 TOP50（点击进单曲页）、全量分页表格（当日零播放显示灰点） |
-| 单曲数据页 | 全新页面：一首歌的完整状态（播放/评论/喜欢/上架状态）+ 最近 30 天播放量与评论数**双曲线**（全量补零，趋势一目了然） |
-| 歌曲状态总览 | 全新页面：统计卡 + 类型/标签分布（未打标签显示「未知」）+ 无歌词/无专辑图/下架三类明细全量滚动展示，点歌名直达编辑弹窗 |
-| 最火歌曲 | 全新页面：播放 TOP50 + 评论 TOP50 双榜，支持搜索、分页、点击进单曲页 |
-| 标签体系 | 类型 + 多标签（≤3 个/首），后台批量自动打标，列表按标签筛选 |
-| 运维后台 | 服务器监控（OSHI）、在线客户端（平台归一化：admin/web/desktop/mobile，30 秒心跳）、运维状态 |
-| Redis | 登录失败限流、验证码票据、公共列表缓存 |
-| 账号安全 | 忘记密码（用户名 + 恢复码免登录重置）、登录后改密、防用户名枚举 |
-| 推荐逻辑 | 推荐音乐 = 播放量 TOP30 + 评论 TOP20 去重；推荐歌单 = 最新 1 个 + 高播放 2 个 |
+### 增强逐字歌词（KRC → LRC 行内时间戳）
 
-## 🔧 V2 版本修复内容
+![逐字歌词](docs/screenshots/v3/02-enhanced-lyric.png)
 
-- **歌曲级联删除**：删除歌曲同时物理清除音频/封面/歌词文件 + 评论（含点赞）/播放历史/下载记录/每日播放统计/歌单关联，六表彻底清理
-- **下载假文件**：接口报错时返回 JSON 却被存成 .mp3（78 字节假文件），已按 Content-Type 识别错误体并统一提示
-- **每日播放统计页卡死**：950 行 × 30 列全量单元格渲染导致「页面无响应」，改为分页 + 懒加载，实测流畅
-- **曲线挤压**：图表初始化时容器尺寸未稳定导致曲线挤成竖线，ResizeObserver 自适应根治
-- **登录死循环**：401 后只清 localStorage 不清响应式状态，导致已登录访问登录页被弹回首页，永远无法重新登录
-- **JWT 重启失效**：密钥每次随机导致重启后全体掉线，改为固定密钥（.env.local 配置）
-- **好友单向残留**：删除好友只删一方关注关系，改为双向清理
-- **搜索历史**：去重 + 最新置顶 + 上限 20 条
-- **Lombok 随机编译失败**：关闭 Maven 增量编译（useIncrementalCompilation=false）
+### 发现页
 
----
+![发现页](docs/screenshots/v3/03-listener-discovery.png)
 
-## 📦 快速开始
+### 资料可见性设置
 
-### 环境要求
-- JDK 11、Maven 3.8+、Node.js 16+
-- MySQL 8.x、Redis 6+
+![资料可见性](docs/screenshots/v3/04-profile-privacy.png)
 
-### 1. 数据库
-```sql
-CREATE DATABASE music_db DEFAULT CHARACTER SET utf8mb4;
--- 导入 music_db.sql（表结构；如未附带可由 JPA/建表脚本生成）
+## 本地启动（概要）
+
+环境：MySQL 3307（本地测试库）、Redis 6379、JDK 17+、Node.js、Python 虚拟环境。
+
+```powershell
+# 后端（在 music-platform/music-server，先加载 .env.local 并指向本地 3307）
+java -jar target\music-server-1.0.1.jar
+
+# 推荐服务端
+cd music-platform\recommend-ai
+.\.venv\Scripts\python.exe -m uvicorn app:app --host 127.0.0.1 --port 8090
+
+# 听歌端
+cd vue3-cloud-music-master
+npm run dev          # 开发模式 http://localhost:5175
+# 或 npm run preview # 构建后预览 http://localhost:5050
+
+# 管理端
+cd music-platform\music-web
+npm run dev          # http://localhost:5174
 ```
 
-### 2. 后端配置
-```bash
-cd backend
-copy .env.example .env.local    # 填入 MYSQL_USERNAME / MYSQL_PASSWORD 等，切勿提交此文件
-```
+各目录内 `.env.example` 是配置模板；**本仓库不包含 `.env.local`、密钥、数据库 dump、音频/封面/歌词素材**。
 
-### 3. 启动
-```bash
-# 方式一（Windows 推荐）：双击 scripts/启动-服务端.bat
-#   自动：启动 MySQL(如未运行) → 加载 .env.local → 前台启动后端(8080)
+## 说明
 
-# 方式二：手动
-cd backend && mvn spring-boot:run
-
-# 管理端(5174)
-cd web-admin && npm install && npm run dev
-
-# 播放端(5175)
-cd web-user && npm install && npm run dev
-```
-
-### 4. 默认账号
-| 端 | 账号 | 说明 |
-|---|---|---|
-| 管理端/播放端 | admin / admin123 | **演示用，部署后请立即修改** |
-
-- 播放端配置：`web-user/public/config.json` 的 `apiBase: "auto"`（自动跟随页面主机，局域网设备直接访问）
-- 登录需要先完成抓娃娃人机验证（管理端强制）
-
----
-
-##  部分界面截图
-
-### 客户端
-| 发现页（推荐歌单 + 推荐音乐 + 播放条） | 黑胶歌词页（逐行高亮） |
-|---|---|
-| ![发现页](docs/screenshots/client-discovery.png) | ![歌词页](docs/screenshots/client-lyric.png) |
-
-### 服务端（管理后台）
-| 每日播放统计（每首歌一条曲线 + 下拉选歌） | 区间播放排行（下拉框展开） |
-|---|---|
-| ![每日播放统计](docs/screenshots/admin-play-daily.png) | ![选歌下拉框](docs/screenshots/admin-song-select.png) |
-
-| 单曲数据页（30 天播放 + 评论双曲线） | 歌曲状态总览（分布 + 待办明细） |
-|---|---|
-| ![单曲数据页](docs/screenshots/admin-song-data.png) | ![状态总览](docs/screenshots/admin-song-ops.png) |
-
-| 歌曲管理（编辑弹窗直达） | 状态总览明细（全量滚动展示） |
-|---|---|
-| ![编辑弹窗](docs/screenshots/admin-edit-dialog.png) | ![明细全量](docs/screenshots/admin-detail-full.png) |
-
----
-
-## 📂 目录结构
-
-```
-├── backend/             # 后端 Spring Boot 2.7（API + 管理端接口 + 运维监控）
-├── web-admin/           # 管理后台 Vue3 + Element Plus（端口 5174）
-├── web-user/            # 播放端 Vue3 + Naive UI（端口 5175，网易云风格，含 Electron 桌面壳）
-├── sql/                 # 建表脚本 + 结构/演示数据
-├── scripts/             # 启动/部署脚本（Windows + Kali）
-└── docs/                # 文档与界面截图
-```
-
-## 🛠 技术栈
-
-`Spring Boot 2.7` `MyBatis-Plus` `Redis` `Druid` `JWT` `OSHI` · `Vue3` `Vite` `Element Plus` `Naive UI` `ECharts` `Pinia`
-
-## ⚠️ 说明
-- 本项目仅供学习交流，请自备音乐文件并尊重版权
-- 无封面的歌曲自动回退内置默认封面；无歌词显示「暂无歌词」
-- `.env.local` 含数据库凭据，已在 .gitignore 中排除，切勿提交
-- 该项目持续更新迭代中，后续有更多有趣功能。
-
-## 🙏 致谢
-- [FeralUI / playcaptcha](https://github.com/mortspace/feralui)（MIT）—— 抓娃娃人机验证的原型（本项目使用其 Vue 3 移植版，后端票据校验为自研实现）
-
-## 📄 License
-[MIT](LICENSE)
+本仓库是源代码与界面截图备份；曲库媒体与数据库不随代码分发。演示截图来自本机测试环境。

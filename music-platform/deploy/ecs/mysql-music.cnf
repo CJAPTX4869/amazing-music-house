@@ -1,0 +1,22 @@
+# 奇妙音乐屋 · MySQL 内存收敛（2GB 机器必装）
+# 放 /etc/my.cnf.d/music.cnf，然后 systemctl restart mysqld
+# 默认 innodb_buffer_pool_size=128M 之外还有 performance_schema 等常驻开销，
+# 这里关掉采样、把连接与每会话缓冲收紧，整体压在 400M 上下，
+# 给 JVM(512m) + Redis + Nginx + job-hunter 留出空间，避免触发 OOM killer
+[mysqld]
+# MySQL 8.0.13 起 bind_address 默认是 *（全部网卡），而这台 ECS 的 firewalld 没运行，
+# 是否暴露到公网就只剩安全组一道墙。后端只从 127.0.0.1 连，直接锁回环。
+bind-address              = 127.0.0.1
+# X Protocol（33060）驱动完全用不到，关掉少一个监听端口
+mysqlx                    = 0
+# 注意：缓冲池实际值会向上取整到 chunk(默认128M) × instances 的整数倍，
+# 写 192M 也会被抬到 256M，所以直接写真实生效值，别留个对不上的数字。
+innodb_buffer_pool_size = 256M
+innodb_log_buffer_size  = 16M
+performance_schema      = OFF
+max_connections         = 40
+table_open_cache        = 1000
+sort_buffer_size        = 512K
+join_buffer_size        = 512K
+tmp_table_size          = 32M
+max_heap_table_size     = 32M
